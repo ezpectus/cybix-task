@@ -1,0 +1,13 @@
+# tooling config — не часть деливерабла
+.devin/
+AGENTS.md
+PRE-FLIGHT.md
+
+# standard junk
+node_modules/
+dist/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
