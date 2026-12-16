@@ -31,7 +31,7 @@ The client systems are fictional, so the workflow uses realistic sample exports 
 data/        sample weekly exports
 src/         report logic, local builder, workflow builder and workflow test
 workflow/    importable n8n workflow JSON
-docs/        assumptions made because client systems are fictional
+docs/        assumptions and production impact review
 demo/        demo materials
 ```
 
@@ -83,6 +83,6 @@ The business runs on Google Workspace, so email delivery and spreadsheet imports
 
 The calculation and warning logic would stay the same. Because the client exports do not include prior weeks, the production version would also store each week's output so week-on-week and later year-on-year comparisons are based on real history.
 
-## Assumptions
+## Assumptions and production review
 
-See `docs/assumptions.md`.
+See `docs/assumptions.md` for the working assumptions and `docs/production-impact-review.md` for what I would change before a real rollout.
