@@ -77,7 +77,9 @@ The browser should show the finished HTML trading report. No credentials are nee
 
 ## Production version
 
-In a real deployment, the first node would be replaced with connectors or scheduled imports from the till, rota, purchasing spreadsheet, reservation system and Google review source. A schedule trigger would run the workflow every Monday morning, and the final node would email the report before 8am instead of returning it in the browser. Marta would also receive a short WhatsApp summary.
+In a real deployment, the first node would be replaced with direct connections or scheduled imports from the cloud till, rota, purchasing spreadsheet, reservation system and Google review source. A schedule trigger would run the workflow every Monday morning, and the final node would email the report before 8am instead of returning it in the browser. Marta would also receive a short WhatsApp summary.
+
+The business runs on Google Workspace, so email delivery and spreadsheet imports fit the client's existing environment. Because the purchase sheet is incomplete on Monday, the production food-cost line should be labelled as a week-in-arrears figure or an estimate.
 
 The calculation and warning logic would stay the same. Because the client exports do not include prior weeks, the production version would also store each week's output so week-on-week and later year-on-year comparisons are based on real history.
 
