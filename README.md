@@ -17,7 +17,9 @@ Input:
 Output:
 
 - an HTML weekly trading report
-- week-on-week changes
+- week-on-week changes in net sales
+- food cost measured against net food sales
+- staff cost measured against net sales
 - clear focus points for each restaurant
 - short suggested actions for managers
 
@@ -75,9 +77,9 @@ The browser should show the finished HTML trading report. No credentials are nee
 
 ## Production version
 
-In a real deployment, the first node would be replaced with connectors or scheduled imports from the till, rota, purchasing spreadsheet, reservation system and review source. A schedule trigger would run the workflow every Monday morning, and the final node would send the report by email instead of returning it in the browser.
+In a real deployment, the first node would be replaced with connectors or scheduled imports from the till, rota, purchasing spreadsheet, reservation system and Google review source. A schedule trigger would run the workflow every Monday morning, and the final node would email the report before 8am instead of returning it in the browser. Marta would also receive a short WhatsApp summary.
 
-The calculation and warning logic would stay the same.
+The calculation and warning logic would stay the same. Because the client exports do not include prior weeks, the production version would also store each week's output so week-on-week and later year-on-year comparisons are based on real history.
 
 ## Assumptions
 

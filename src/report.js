@@ -1,4 +1,6 @@
 const ASSUMED_HOURLY_COST_GBP = 14.5;
+const ASSUMED_MANAGER_COST_PER_SITE_WEEK_GBP = 750;
+const VAT_RATE = 0.20;
 
 const money = value => `£${Math.round(value).toLocaleString('en-GB')}`;
 const oneDecimal = value => value.toFixed(1);
@@ -36,12 +38,18 @@ function aggregateSales(rows) {
       site_id: row.site_id,
       week_start: row.week_start,
       revenue_gbp: 0,
+      food_revenue_gbp: 0,
+      drink_revenue_gbp: 0,
+      service_charge_gbp: 0,
       covers: 0,
       zeroSalesDays: 0,
       daysReported: 0
     };
     const revenue = num(row.revenue_gbp);
     current.revenue_gbp += revenue;
+    current.food_revenue_gbp += num(row.food_revenue_gbp);
+    current.drink_revenue_gbp += num(row.drink_revenue_gbp);
+    current.service_charge_gbp += num(row.service_charge_gbp);
     current.covers += num(row.covers);
     current.daysReported += 1;
     if (revenue === 0) current.zeroSalesDays += 1;
@@ -51,7 +59,11 @@ function aggregateSales(rows) {
 }
 
 function metricsFor(records) {
-  const revenue = num(records.sales?.revenue_gbp);
+  const grossRevenue = num(records.sales?.revenue_gbp);
+  const serviceCharge = num(records.sales?.service_charge_gbp);
+  const foodRevenue = num(records.sales?.food_revenue_gbp) / (1 + VAT_RATE);
+  const drinkRevenue = num(records.sales?.drink_revenue_gbp) / (1 + VAT_RATE);
+  const revenue = (grossRevenue - serviceCharge) / (1 + VAT_RATE);
   const covers = num(records.sales?.covers);
   const zeroSalesDays = num(records.sales?.zeroSalesDays);
   const purchases = num(records.purchases?.purchases_gbp);
@@ -60,50 +72,48 @@ function metricsFor(records) {
   const noShows = num(records.bookings?.no_shows);
   const reviewScore = num(records.reviews?.avg_score);
   const reviewCount = num(records.reviews?.reviews_count);
-  const staffCost = hours * ASSUMED_HOURLY_COST_GBP;
+  const hourlyStaffCost = hours * ASSUMED_HOURLY_COST_GBP;
+  const managerCost = ASSUMED_MANAGER_COST_PER_SITE_WEEK_GBP;
+  const staffCost = hourlyStaffCost + managerCost;
 
   return {
     revenue,
+    grossRevenue,
+    serviceCharge,
+    foodRevenue,
+    drinkRevenue,
     covers,
     zeroSalesDays,
     purchases,
     hours,
+    hourlyStaffCost,
+    managerCost,
     staffCost,
     bookings,
     noShows,
     reviewScore,
     reviewCount,
     avgSpend: covers ? revenue / covers : 0,
-    foodCostPct: revenue ? (purchases / revenue) * 100 : 0,
+    foodCostPct: foodRevenue ? (purchases / foodRevenue) * 100 : 0,
     staffCostPct: revenue ? (staffCost / revenue) * 100 : 0,
     noShowPct: bookings ? (noShows / bookings) * 100 : 0
   };
 }
 
 function combineMetrics(siteMetrics) {
+  const sumFields = ['revenue', 'grossRevenue', 'serviceCharge', 'foodRevenue', 'drinkRevenue', 'covers', 'zeroSalesDays', 'purchases', 'hours', 'hourlyStaffCost', 'managerCost', 'staffCost', 'bookings', 'noShows', 'reviewCount'];
   const totals = siteMetrics.reduce((acc, metrics) => {
-    for (const field of ['revenue', 'covers', 'zeroSalesDays', 'purchases', 'hours', 'bookings', 'noShows', 'reviewCount']) {
-      acc[field] += metrics[field];
-    }
+    for (const field of sumFields) acc[field] += metrics[field];
     acc.reviewScoreTotal += metrics.reviewScore * metrics.reviewCount;
     return acc;
-  }, { revenue: 0, covers: 0, zeroSalesDays: 0, purchases: 0, hours: 0, bookings: 0, noShows: 0, reviewCount: 0, reviewScoreTotal: 0 });
+  }, Object.fromEntries([...sumFields, 'reviewScoreTotal'].map(field => [field, 0])));
 
-  const staffCost = totals.hours * ASSUMED_HOURLY_COST_GBP;
   return {
-    revenue: totals.revenue,
-    covers: totals.covers,
-    zeroSalesDays: totals.zeroSalesDays,
-    purchases: totals.purchases,
-    hours: totals.hours,
-    staffCost,
-    bookings: totals.bookings,
-    noShows: totals.noShows,
-    reviewCount: totals.reviewCount,
+    ...totals,
     reviewScore: totals.reviewCount ? totals.reviewScoreTotal / totals.reviewCount : 0,
     avgSpend: totals.covers ? totals.revenue / totals.covers : 0,
-    foodCostPct: totals.revenue ? (totals.purchases / totals.revenue) * 100 : 0,
-    staffCostPct: totals.revenue ? (staffCost / totals.revenue) * 100 : 0,
+    foodCostPct: totals.foodRevenue ? (totals.purchases / totals.foodRevenue) * 100 : 0,
+    staffCostPct: totals.revenue ? (totals.staffCost / totals.revenue) * 100 : 0,
     noShowPct: totals.bookings ? (totals.noShows / totals.bookings) * 100 : 0
   };
 }
@@ -128,12 +138,12 @@ function buildWarnings(siteName, current, deltas) {
     add('high', 'Sales', `Sales down ${Math.abs(deltas.revenuePct).toFixed(1)}% week on week`, 'Check local trading, weather impact and whether promotions or staffing affected conversion.');
   }
   if (current.foodCostPct > 28) {
-    add('high', 'Food cost', `Food purchases at ${oneDecimal(current.foodCostPct)}% of sales against a 28% target`, 'Review supplier pricing, waste, portion control and any one-off stock build.');
+    add('high', 'Food cost', `Food purchases at ${oneDecimal(current.foodCostPct)}% of net food sales against a 28% target`, 'Review supplier pricing, waste, portion control and any one-off stock build.');
   }
   if (current.staffCostPct > 32) {
-    add('high', 'Staff cost', `Staff cost at ${oneDecimal(current.staffCostPct)}% of sales, above the 32% alert line`, 'Check rota coverage against actual sales and look for overstaffed shifts.');
+    add('high', 'Staff cost', `Staff cost at ${oneDecimal(current.staffCostPct)}% of net sales, above the 32% alert line`, 'Check rota coverage against actual sales and look for overstaffed shifts.');
   } else if (current.staffCostPct >= 30) {
-    add('medium', 'Staff cost', `Staff cost at ${oneDecimal(current.staffCostPct)}% of sales, above the 30% target`, 'Watch this next week and compare the rota with expected covers.');
+    add('medium', 'Staff cost', `Staff cost at ${oneDecimal(current.staffCostPct)}% of net sales, above the 30% target`, 'Watch this next week and compare the rota with expected covers.');
   }
   if (current.zeroSalesDays > 0) {
     add('high', 'Zero sales', `${current.zeroSalesDays} day${current.zeroSalesDays === 1 ? '' : 's'} with zero sales in the till export`, 'Check whether the restaurant was closed or whether the till export failed for that day.');
@@ -221,6 +231,8 @@ export function calculateReport(data, generatedAt = new Date()) {
     previousWeek,
     generatedAt: generatedAt.toISOString(),
     assumedHourlyCostGbp: ASSUMED_HOURLY_COST_GBP,
+    assumedManagerCostPerSiteWeekGbp: ASSUMED_MANAGER_COST_PER_SITE_WEEK_GBP,
+    vatRate: VAT_RATE,
     sites,
     totals,
     warnings,
@@ -310,9 +322,9 @@ export function renderHtml(report) {
   </header>
 
   <div class="grid">
-    <div class="card"><span>Total sales</span><strong>${money(total.revenue)}</strong><small class="${deltaClass(deltas.revenuePct)}">${signedPct(deltas.revenuePct)} week on week</small></div>
-    <div class="card"><span>Staff cost</span><strong>${oneDecimal(total.staffCostPct)}%</strong><small class="${deltaClass(total.staffCostPct - 30, true)}">target under 30%</small></div>
-    <div class="card"><span>Food purchases</span><strong>${oneDecimal(total.foodCostPct)}%</strong><small class="${deltaClass(total.foodCostPct - 28, true)}">target under 28%</small></div>
+    <div class="card"><span>Net sales</span><strong>${money(total.revenue)}</strong><small class="${deltaClass(deltas.revenuePct)}">${signedPct(deltas.revenuePct)} week on week</small></div>
+    <div class="card"><span>Staff cost / net sales</span><strong>${oneDecimal(total.staffCostPct)}%</strong><small class="${deltaClass(total.staffCostPct - 30, true)}">target under 30%</small></div>
+    <div class="card"><span>Food cost / food sales</span><strong>${oneDecimal(total.foodCostPct)}%</strong><small class="${deltaClass(total.foodCostPct - 28, true)}">target under 28%</small></div>
     <div class="card"><span>Review score</span><strong>${total.reviewScore.toFixed(1)} / 5</strong><small class="${deltaClass(deltas.reviewScore)}">${deltas.reviewScore >= 0 ? '+' : ''}${deltas.reviewScore.toFixed(1)} week on week</small></div>
   </div>
 
@@ -324,7 +336,7 @@ export function renderHtml(report) {
   <section>
     <h2>Site performance</h2>
     <table>
-      <thead><tr><th>Site</th><th>Sales</th><th>Food cost</th><th>Staff cost</th><th>Zero-sales days</th><th>No-shows</th><th>Reviews</th><th>Status</th></tr></thead>
+      <thead><tr><th>Site</th><th>Net sales</th><th>Food cost</th><th>Staff cost</th><th>Zero-sales days</th><th>No-shows</th><th>Reviews</th><th>Status</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   </section>
@@ -333,7 +345,7 @@ export function renderHtml(report) {
 
   <section>
     <h2>Automation notes</h2>
-    <p class="note">This report is generated from daily till sales, rota hours, food purchases, bookings and review scores. A mapping table joins the different restaurant identifiers used by each system. Because the brief only mentions staff hours, staff cost is calculated with a clearly stated assumption of £${report.assumedHourlyCostGbp.toFixed(2)} per hour. Food purchases are used as a proxy for food cost because stock-count data is not available.</p>
+    <p class="note">This report is generated from daily till sales, rota hours, food purchases, bookings and review scores. A mapping table joins the different restaurant identifiers used by each system. Net sales are calculated from gross till sales by removing the service charge and then VAT at ${(report.vatRate * 100).toFixed(0)}%. Staff cost uses £${report.assumedHourlyCostGbp.toFixed(2)} per hour plus an assumed salaried-manager allocation of £${report.assumedManagerCostPerSiteWeekGbp.toLocaleString('en-GB')} per site per week. Food purchases are compared with net food sales because that is how the client measures food cost.</p>
   </section>
 </main>
 </body>

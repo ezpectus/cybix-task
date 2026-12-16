@@ -2,21 +2,36 @@
 
 The client and systems are fictional, so the prototype uses realistic exports in `data/` instead of live integrations.
 
-What the client did confirm through the portal assistant:
+What the client confirmed through the portal assistant:
 
 - each system uses different restaurant spellings or short codes;
 - the till uses site numbers 101 to 106;
 - the automation needs a mapping table;
 - Marta wants alerts when sales fall more than 8% week on week, staff cost is above 32%, review rating is below 4.3, or any day has zero sales;
-- staff cost target is under 30% and food cost target is under 28%.
+- staff cost target is under 30% and food cost target is under 28%;
+- the trading week runs Monday to Sunday;
+- the till system emails a daily sales CSV at 4am and those figures are gross;
+- targets are measured against net sales after removing VAT and the optional 10% service charge;
+- the till can split food and drink sales, and food cost is measured against food sales;
+- an absent day in the till export usually means a closure or a till fault, and Marta wants that flagged;
+- the rota software cost figure leaves out salaried managers, and Dev currently splits that cost evenly across the six sites by hand;
+- review scores come from each site's Google profile, with no export or summary email;
+- none of the exports include previous-week figures, so a production version needs to store past results;
+- the report should go to the managers and Marta by 8am on Monday, with a short WhatsApp summary for Marta;
+- the client eventually wants comparisons against last week, the same week last year, and budget.
 
-Working assumptions:
+Working assumptions in this prototype:
 
 - Operations owns the mapping table in `data/site_mapping.csv`.
-- The till export is daily. The automation groups those rows into weekly trading numbers.
-- The report compares the latest completed week with the previous week.
-- The rota export contains staff hours, not pay cost. Staff cost is calculated at an assumed £14.50 per hour.
+- The sample till export contains gross sales, food sales, drink sales and service charge. Because the exact service-charge application was not specified, the sample data assumes an effective 8% service charge across sales.
+- VAT is calculated at 20%. If the client uses a different treatment for some items, that rate belongs in configuration.
+- Net sales are calculated as gross sales minus service charge, then VAT removed. Food cost is compared with net food sales only.
+- The rota export contains hourly staff hours, not a complete pay cost. Hourly staff cost is calculated at an assumed £14.50 per hour.
+- Salaried manager cost is split evenly across sites, as the client described. Because no amount was given, the prototype assumes £750 per site per week and states it openly in the report.
 - Food purchases are used as a proxy for food cost because stock-count data is not available in the brief.
 - Review screenshots are represented as a weekly average score and review count.
+- Bookings are used only as an operational signal through the no-show rate, because the client did not define another decision for them.
+- The sample data contains two weeks so week-on-week movement can be demonstrated. In production, the workflow would store each week's result and use that stored history instead.
+- The prototype implements the last-week comparison. Same-week-last-year and budget comparison are marked as next steps because no budget or prior-year data was provided.
 - The automation should still produce a report if one source is missing, but flag the data issue clearly.
-- In production, the same workflow would pull exports directly from the till, rota, purchasing, reservation and review systems, then email the report on Monday morning.
+- In production, the same workflow would pull exports directly from the till, rota, purchasing, reservation and Google review sources, then email the report and send Marta's short summary before 8am on Monday.

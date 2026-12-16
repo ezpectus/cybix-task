@@ -51,7 +51,15 @@ for (const name of required) {
   if (data[name].length === 0) dataIssues.push('Empty source: ' + name);
 }
 
-const weeks = [...new Set(data.sales.map(row => row.week_start))].sort();
+function weekStart(dateString) {
+  const date = new Date(dateString + 'T00:00:00Z');
+  const day = date.getUTCDay();
+  const diff = (day + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - diff);
+  return date.toISOString().slice(0, 10);
+}
+
+const weeks = [...new Set(data.sales.map(row => row.week_start || (row.date ? weekStart(row.date) : null)).filter(Boolean))].sort();
 if (weeks.length < 2) dataIssues.push('At least two weekly snapshots are required');
 
 return [{
