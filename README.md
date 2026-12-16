@@ -22,6 +22,8 @@ Output:
 - staff cost measured against net sales
 - clear focus points for each restaurant
 - short suggested actions for managers
+- one-page summary sections for each site
+- a preview of Marta's short WhatsApp summary
 
 The client systems are fictional, so the workflow uses realistic sample exports embedded in the n8n workflow. The source CSV files are also kept in `data/` so the logic can be tested locally.
 

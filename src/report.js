@@ -260,6 +260,41 @@ function renderWarning(warning) {
   return `<li class="warning ${warning.level}"><strong>${escapeHtml(warning.metric)}</strong><span>${escapeHtml(warning.message)}</span><em>${escapeHtml(warning.action)}</em></li>`;
 }
 
+function buildMartaSummary(report) {
+  const total = report.totals.current;
+  const deltas = report.totals.deltas;
+  const highWarnings = report.warnings.filter(warning => warning.level === 'high').slice(0, 4);
+  const lines = [
+    `Saltmarrow trading report — week beginning ${report.currentWeek}`,
+    `Net sales ${money(total.revenue)} (${signedPct(deltas.revenuePct)} WoW). Staff cost ${oneDecimal(total.staffCostPct)}% of net sales. Food cost ${oneDecimal(total.foodCostPct)}% of net food sales.`,
+    `${report.highPriorityCount} high-priority issue${report.highPriorityCount === 1 ? '' : 's'} this week.`
+  ];
+  if (highWarnings.length) {
+    lines.push('Main flags:');
+    for (const warning of highWarnings) lines.push(`- ${warning.message}`);
+  } else {
+    lines.push('No high-priority flags this week.');
+  }
+  return lines.join('\n');
+}
+
+function renderSiteSummary(site) {
+  const warnings = site.warnings.length
+    ? `<ul class="warnings">${site.warnings.map(renderWarning).join('')}</ul>`
+    : '<p class="ok-block">On track against the agreed alert lines.</p>';
+  return `<section class="site-page">
+    <p class="eyebrow">One-page site summary</p>
+    <h2>${escapeHtml(site.site_name)} <span class="city">${escapeHtml(site.city)}</span></h2>
+    <div class="site-grid">
+      <div><span>Net sales</span><strong>${money(site.current.revenue)}</strong><small class="${deltaClass(site.deltas.revenuePct)}">${signedPct(site.deltas.revenuePct)} WoW</small></div>
+      <div><span>Staff cost</span><strong>${oneDecimal(site.current.staffCostPct)}%</strong><small class="${deltaClass(site.deltas.staffCostPp, true)}">${signedPp(site.deltas.staffCostPp)} WoW</small></div>
+      <div><span>Food cost</span><strong>${oneDecimal(site.current.foodCostPct)}%</strong><small class="${deltaClass(site.deltas.foodCostPp, true)}">${signedPp(site.deltas.foodCostPp)} WoW</small></div>
+      <div><span>Reviews</span><strong>${site.current.reviewScore.toFixed(1)}</strong><small class="${deltaClass(site.deltas.reviewScore)}">${site.current.reviewCount} reviews</small></div>
+    </div>
+    ${warnings}
+  </section>`;
+}
+
 export function renderHtml(report) {
   const total = report.totals.current;
   const deltas = report.totals.deltas;
@@ -278,6 +313,8 @@ export function renderHtml(report) {
     <td>${site.current.reviewScore.toFixed(1)}<small class="${deltaClass(site.deltas.reviewScore)}">${site.deltas.reviewScore >= 0 ? '+' : ''}${site.deltas.reviewScore.toFixed(1)}</small></td>
     <td>${site.warnings.length ? `<span class="flag">${site.warnings.length} focus point${site.warnings.length === 1 ? '' : 's'}</span>` : '<span class="ok">On track</span>'}</td>
   </tr>`).join('');
+  const siteSummaries = report.sites.map(renderSiteSummary).join('');
+  const martaSummary = buildMartaSummary(report);
 
   return `<!doctype html>
 <html lang="en">
@@ -318,7 +355,18 @@ export function renderHtml(report) {
   .flag { display:inline-block; color:#8a4b00; background:#fff4d6; border-radius:999px; padding:4px 8px; font-weight:700; }
   .ok { display:inline-block; color:var(--green); background:#e5f5ec; border-radius:999px; padding:4px 8px; font-weight:700; }
   .note { color:var(--muted); font-size:13px; line-height:1.55; }
-  @media (max-width: 850px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } header { display:block; } .week { text-align:left; margin-top:8px; } table { display:block; overflow-x:auto; } }
+  .whatsapp { white-space:pre-wrap; margin:0; padding:14px; border-radius:14px; background:#eef7f0; border:1px solid #cde5d4; font:inherit; line-height:1.45; }
+  .site-page { page-break-before:always; }
+  .site-page .city { color:var(--muted); font-size:15px; font-weight:500; }
+  .site-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:16px; }
+  .site-grid div { border:1px solid var(--line); border-radius:14px; padding:12px; background:#fbfdfb; }
+  .site-grid span, .site-grid small { display:block; }
+  .site-grid span { color:var(--muted); font-size:12px; margin-bottom:5px; }
+  .site-grid strong { font-size:20px; }
+  .site-grid small { margin-top:4px; font-weight:700; font-size:12px; }
+  .ok-block { display:inline-block; margin:0; color:var(--green); background:#e5f5ec; border-radius:999px; padding:7px 10px; font-weight:700; }
+  @media (max-width: 850px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .site-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } header { display:block; } .week { text-align:left; margin-top:8px; } table { display:block; overflow-x:auto; } }
+  @media print { body { background:#fff; } main { max-width:none; padding:0; } section, .card { box-shadow:none; } .site-page { page-break-before:always; } }
 </style>
 </head>
 <body>
@@ -344,12 +392,20 @@ export function renderHtml(report) {
   </section>
 
   <section>
+    <h2>Marta WhatsApp summary preview</h2>
+    <pre class="whatsapp">${escapeHtml(martaSummary)}</pre>
+    <p class="note">In production the workflow would send this short summary to Marta and email the full report before 8am on Monday.</p>
+  </section>
+
+  <section>
     <h2>Site performance</h2>
     <table>
       <thead><tr><th>Site</th><th>Net sales</th><th>Food cost</th><th>Staff cost</th><th>Till gaps</th><th>No-shows</th><th>Reviews</th><th>Status</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   </section>
+
+  ${siteSummaries}
 
   ${dataIssuesHtml}
 
