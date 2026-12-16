@@ -1,0 +1,10 @@
+{
+  "name": "saltmarrow-weekly-report-automation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node src/build-report.js",
+    "test": "node src/build-report.js"
+  }
+}
