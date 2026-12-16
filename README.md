@@ -39,7 +39,7 @@ flowchart LR
 
 Inside the report node, the workflow normalizes restaurant identifiers through the mapping table, converts gross till sales to net sales, calculates staff and food cost percentages, compares the week with the previous week and applies Marta's alert thresholds.
 
-See `docs/architecture.md` for the fuller prototype and production diagrams.
+See [docs/architecture.md](docs/architecture.md) for the technical node view and [docs/schemes/README.md](docs/schemes/README.md) for the detailed visual scheme with client context.
 
 ## Repository layout
 
@@ -47,7 +47,7 @@ See `docs/architecture.md` for the fuller prototype and production diagrams.
 data/        sample weekly exports
 src/         report logic, local builder, workflow builder and workflow test
 workflow/    importable n8n workflow JSON
-docs/        assumptions, architecture and production impact review
+docs/        assumptions, architecture, production review and visual schemes
 demo/        demo script, live links and submission notes
 ```
 

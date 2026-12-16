@@ -1,99 +1,82 @@
-%%{init: {"theme": "neutral", "flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "15px"}}}%%
+%%{init: {"theme": "neutral", "flowchart": {"htmlLabels": true, "curve": "linear", "defaultRenderer": "elk"}, "themeVariables": {"fontSize": "15px"}}}%%
 flowchart TB
     subgraph CONTEXT["1. Client situation"]
         direction TB
-        SITES["Six restaurant sites<br/>Bristol and Bath area"]
-        IDS["Different identifiers across systems<br/>till IDs 101-106 need a mapping table"]
-        DEVTIME["Dev spends about six hours<br/>every Monday building the report"]
-        SPREADSHEET["Managers receive a nine-tab spreadsheet<br/>most of them do not open it"]
-        PHONES["Managers mostly read on phones"]
-        GOAL["Wanted result<br/>one-page summary per site<br/>plus short group summary before 8am Monday"]
-        SITES ~~~ IDS ~~~ DEVTIME ~~~ SPREADSHEET ~~~ PHONES ~~~ GOAL
+        BUSINESS["Six restaurants around Bristol and Bath<br/>each site uses different identifiers across systems"]
+        PAIN["Current Monday pain<br/>Dev spends about six hours on the report<br/>managers receive a nine-tab spreadsheet most do not open"]
+        NEED["Needed result<br/>one-page summary per site plus a short group summary<br/>readable on a phone before 8am Monday"]
+        BUSINESS ~~~ PAIN ~~~ NEED
     end
 
-    subgraph INPUTS["2. Source data confirmed during scoping"]
+    subgraph INPUTS["2. Confirmed source data"]
         direction TB
         TILL["Cloud till<br/>gross food and drink sales<br/>daily CSV at 4am or direct connection"]
         ROTA["Rota software<br/>scheduled hours<br/>salaried manager cost excluded"]
-        PURCHASES["Finance Google Sheet<br/>food purchases<br/>updated Thursdays"]
-        RESERVATIONS["Reservations<br/>manual CSV export<br/>bookings and no-shows"]
-        REVIEWS["Google reviews<br/>no usable export<br/>roughly 15 reviews per site each week"]
-        MAPPING["Mapping table<br/>site keys, till IDs and public names"]
-        TILL ~~~ ROTA ~~~ PURCHASES ~~~ RESERVATIONS ~~~ REVIEWS ~~~ MAPPING
+        PURCHASES["Finance Google Sheet<br/>food purchases updated Thursdays<br/>so Monday food cost is incomplete for the latest week"]
+        OPSINPUTS["Reservations and reviews<br/>manual reservations CSV with bookings and no-shows<br/>Google reviews have no usable export"]
+        MAPPING["Mapping table<br/>site keys, till IDs 101-106 and public restaurant names"]
+        TILL ~~~ ROTA ~~~ PURCHASES ~~~ OPSINPUTS ~~~ MAPPING
     end
 
-    subgraph WORKFLOW["3. Assessment prototype in n8n"]
+    subgraph WORKFLOW["3. n8n prototype flow"]
         direction TB
         WEBHOOK["Webhook trigger<br/>public live demo link"]
-        LOAD["Load sample exports<br/>realistic embedded CSV data"]
+        LOAD["Load sample exports<br/>realistic embedded CSV data for the fictional systems"]
         VALIDATE["Validate source data<br/>required inputs, row counts and parse issues"]
-        BUILD["Build weekly report<br/>all calculation logic"]
+        BUILD["Build weekly report<br/>normalization, calculations, warnings and rendering data"]
         RESPOND["Respond with HTML report"]
         WEBHOOK --> LOAD --> VALIDATE --> BUILD --> RESPOND
     end
 
-    subgraph CALCULATION["4. Calculation rules inside the report node"]
+    subgraph CALCULATION["4. Calculation rules"]
         direction TB
-        NORMALISE["Normalize identifiers<br/>join sources through the mapping table"]
-        WEEK["Build trading weeks<br/>Monday to Sunday"]
-        NET["Calculate net sales<br/>remove service charge first<br/>then remove 20% VAT"]
-        COSTS["Calculate cost ratios<br/>food cost against net food sales<br/>staff cost against net sales"]
-        COMPARE["Compare week on week<br/>current Monday-Sunday week<br/>against previous seven days"]
-        TARGETS["Targets<br/>staff cost under 30%<br/>food cost under 28%"]
-        ALERTS["Alert rules<br/>sales down more than 8%<br/>staff cost above 32%<br/>review score below 4.3<br/>zero-sales or missing till day"]
-        PRIVACY["Privacy rule<br/>site totals only<br/>no employee-level pay breakdown"]
-        NORMALISE --> WEEK --> NET --> COSTS --> COMPARE --> ALERTS
-        TARGETS --> ALERTS
+        NORMALISE["Normalize identifiers<br/>join all sources through the mapping table<br/>group trading weeks Monday to Sunday"]
+        NETSALES["Calculate net sales<br/>remove service charge first<br/>then remove 20% VAT"]
+        COMPARE["Compare trading weeks<br/>current Monday-Sunday week against the previous seven days<br/>food cost uses net food sales; staff cost uses net sales"]
+        RULES["Apply client rules<br/>alert if sales are down more than 8% week on week<br/>alert if staff cost is above 32% or review score below 4.3<br/>flag zero-sales and missing till days<br/>targets: staff under 30%, food under 28%<br/>show site totals only, never employee-level pay"]
+        NORMALISE --> NETSALES --> COMPARE --> RULES
     end
 
     subgraph OUTPUTS["5. Manager-facing output"]
         direction TB
         HTML["Mobile-friendly HTML trading report"]
-        GROUP["Short group summary<br/>what changed this week"]
-        SITEPAGES["Six one-page site summaries<br/>metrics, focus points and actions"]
-        WHATSAPP["Preview of short WhatsApp summary<br/>for Marta"]
+        GROUP["Short group summary<br/>what changed and where Dev should look first"]
+        SITEPAGES["Six one-page site summaries<br/>metrics, focus points and suggested actions"]
+        WHATSAPP["Preview of Marta's short WhatsApp summary"]
         DATAWARN["Visible data warnings<br/>missing days, zero sales and input gaps"]
         HTML ~~~ GROUP ~~~ SITEPAGES ~~~ WHATSAPP ~~~ DATAWARN
     end
 
-    subgraph PRODUCTION["6. Production rollout shape"]
+    subgraph PRODUCTION["6. Production rollout"]
         direction TB
-        SCHEDULE["Monday schedule trigger<br/>instead of manual webhook demo"]
-        CONNECTORS["Real till and rota connectors<br/>controlled Google Drive file locations"]
-        SNAPSHOTS["Store weekly snapshots<br/>real history and later year-on-year comparison"]
-        FOODTIMING["Food-cost timing decision<br/>week in arrears or clearly labelled estimate"]
-        EMAIL["Email through Google Workspace<br/>before 8am Monday"]
-        WHATSAPPSEND["Send Marta's short WhatsApp summary"]
-        BUDGET["Budget roughly £8k-£12k<br/>reliability before wider BI work"]
-        SCHEDULE --> CONNECTORS --> SNAPSHOTS
-        SNAPSHOTS --> EMAIL
-        SNAPSHOTS --> WHATSAPPSEND
-        FOODTIMING ~~~ BUDGET
+        SCHEDULE["Monday schedule trigger<br/>replaces the manual webhook demo"]
+        CONNECTORS["Connect real systems<br/>till and rota directly where possible<br/>controlled Google Drive locations for files"]
+        SNAPSHOTS["Store weekly snapshots<br/>real history for week-on-week and later year-on-year comparisons"]
+        DELIVERY["Deliver before 8am Monday<br/>email through Google Workspace<br/>send Marta's short WhatsApp summary"]
+        CONSTRAINTS["Production constraints<br/>food cost week in arrears or clearly labelled estimate<br/>budget roughly £8k-£12k: reliability before wider BI work"]
+        SCHEDULE --> CONNECTORS --> SNAPSHOTS --> DELIVERY
+        CONSTRAINTS ~~~ DELIVERY
     end
 
-    GOAL --> TILL
+    NEED ~~~ TILL
 
     TILL --> LOAD
     ROTA --> LOAD
     PURCHASES --> LOAD
-    RESERVATIONS --> LOAD
-    REVIEWS --> LOAD
+    OPSINPUTS --> LOAD
     MAPPING --> BUILD
 
     BUILD --> NORMALISE
     RESPOND --> HTML
 
-    ALERTS --> GROUP
-    ALERTS --> SITEPAGES
-    ALERTS --> WHATSAPP
-    PRIVACY --> SITEPAGES
+    RULES --> GROUP
+    RULES --> SITEPAGES
+    RULES --> WHATSAPP
     VALIDATE --> DATAWARN
     COMPARE --> HTML
-    COSTS --> HTML
 
     HTML -.-> SCHEDULE
-    PURCHASES -.-> FOODTIMING
-    BUDGET --> CONNECTORS
+    PURCHASES -.-> CONSTRAINTS
 
     classDef context fill:#fff3cd,stroke:#b58900,color:#1f2937;
     classDef input fill:#e0f2fe,stroke:#0369a1,color:#1f2937;
@@ -102,9 +85,9 @@ flowchart TB
     classDef output fill:#fee2e2,stroke:#b91c1c,color:#1f2937;
     classDef prod fill:#f3f4f6,stroke:#4b5563,color:#1f2937;
 
-    class SITES,IDS,DEVTIME,SPREADSHEET,PHONES,GOAL context;
-    class TILL,ROTA,PURCHASES,RESERVATIONS,REVIEWS,MAPPING input;
+    class BUSINESS,PAIN,NEED context;
+    class TILL,ROTA,PURCHASES,OPSINPUTS,MAPPING input;
     class WEBHOOK,LOAD,VALIDATE,BUILD,RESPOND workflow;
-    class NORMALISE,WEEK,NET,COSTS,COMPARE,TARGETS,ALERTS,PRIVACY calc;
+    class NORMALISE,NETSALES,COMPARE,RULES calc;
     class HTML,GROUP,SITEPAGES,WHATSAPP,DATAWARN output;
-    class SCHEDULE,CONNECTORS,SNAPSHOTS,FOODTIMING,EMAIL,WHATSAPPSEND,BUDGET prod;
+    class SCHEDULE,CONNECTORS,SNAPSHOTS,DELIVERY,CONSTRAINTS prod;

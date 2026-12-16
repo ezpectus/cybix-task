@@ -73,3 +73,5 @@ flowchart LR
 ```
 
 The production shape intentionally stays narrow. The first rollout should make the Monday report reliable and easy for Dev to check, rather than adding labour forecasting or a larger BI build before the numbers are trusted.
+
+For the stakeholder-facing visual version, including the client context behind the flow, see [schemes/README.md](schemes/README.md).
