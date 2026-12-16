@@ -34,6 +34,7 @@ data/        sample weekly exports
 src/         report logic, local builder, workflow builder and workflow test
 workflow/    importable n8n workflow JSON
 docs/        assumptions and production impact review
+demo/        demo script, live links and submission notes
 ```
 
 ## Run locally
