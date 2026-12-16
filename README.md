@@ -1,0 +1,74 @@
+# Saltmarrow Kitchens — weekly trading report automation
+
+This is a working prototype for the Cybix automation assessment.
+
+The client problem: six restaurants send their weekly numbers through different systems, and the Operations Director manually turns them into a Monday trading report. This prototype turns the weekly exports into a report that shows what changed and where managers should look first.
+
+## What the automation does
+
+Input:
+
+- till sales by restaurant
+- staff hours from the rota
+- food purchases
+- bookings and no-shows
+- review scores
+
+Output:
+
+- an HTML weekly trading report
+- week-on-week changes
+- clear focus points for each restaurant
+- short suggested actions for managers
+
+The client systems are fictional, so the workflow uses realistic sample exports embedded in the n8n workflow. The source CSV files are also kept in `data/` so the logic can be tested locally.
+
+## Repository layout
+
+```text
+data/        sample weekly exports
+src/         report logic, local builder, workflow builder and workflow test
+workflow/    importable n8n workflow JSON
+docs/        assumptions made because client systems are fictional
+demo/        demo materials
+```
+
+## Run locally
+
+No external dependencies are needed.
+
+```bash
+npm run build
+npm test
+```
+
+`npm run build` creates:
+
+```text
+dist/saltmarrow-weekly-report.html
+dist/saltmarrow-report-data.json
+workflow/saltmarrow-weekly-report.json
+```
+
+`npm test` simulates the n8n Code nodes in order and checks that the workflow produces the report.
+
+## Use in n8n Cloud
+
+1. Open the n8n instance.
+2. Create a new workflow.
+3. Use **Import from File** and select `workflow/saltmarrow-weekly-report.json`.
+4. Save the workflow.
+5. Activate it.
+6. Open the production webhook URL from the **Webhook** node in a browser.
+
+The browser should show the finished HTML trading report. No credentials are needed for the prototype because the sample exports are embedded in the first Code node.
+
+## Production version
+
+In a real deployment, the first node would be replaced with connectors or scheduled imports from the till, rota, purchasing spreadsheet, reservation system and review source. A schedule trigger would run the workflow every Monday morning, and the final node would send the report by email instead of returning it in the browser.
+
+The calculation and warning logic would stay the same.
+
+## Assumptions
+
+See `docs/assumptions.md`.

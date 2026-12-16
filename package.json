@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node src/build-report.js",
-    "test": "node src/build-report.js"
+    "build": "node src/build-report.js && node src/build-workflow.mjs",
+    "test": "npm run build && node src/test-workflow.mjs"
   }
 }
