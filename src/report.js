@@ -140,7 +140,7 @@ function buildWarnings(siteName, current, deltas) {
   const warnings = [];
   const add = (level, metric, message, action) => warnings.push({ level, metric, message, action });
 
-  if (deltas.revenuePct <= -8) {
+  if (deltas.revenuePct < -8) {
     add('high', 'Sales', `Sales down ${Math.abs(deltas.revenuePct).toFixed(1)}% week on week`, 'Check local trading, weather impact and whether promotions or staffing affected conversion.');
   }
   if (current.foodCostPct > 28) {
