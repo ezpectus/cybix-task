@@ -41,7 +41,7 @@ Working assumptions in this prototype:
 - Salaried manager cost is split evenly across sites, as the client described. Because no amount was given, the prototype assumes £750 per site per week and states it openly in the report.
 - Food purchases are used as a proxy for food cost because stock-count data is not available in the brief. In production the food-cost line should be labelled as a week-in-arrears figure or an estimate because the purchase sheet is incomplete on Monday. This prototype uses complete sample purchase rows so the calculation can be demonstrated end to end.
 - Review screenshots are represented as a weekly average score and review count.
-- Bookings are used only as an operational signal through the no-show rate, because the client did not define whether a booking means a table, a cover or a reservation record.
+- Bookings are used only as an operational signal through the no-show rate, because the client did not define whether a booking means a table, a cover or a reservation record. The prototype uses 6% no-shows, or a two-percentage-point week-on-week rise, as a medium-priority caution rather than a client-confirmed alert threshold.
 - The sample data contains two weeks so week-on-week movement can be demonstrated. In production, the workflow would store each week's result and use that stored history instead.
 - The prototype implements the last-week comparison. Same-week-last-year and budget comparison are marked as next steps because no budget or prior-year data was provided.
 - The automation should still produce a report if one source is missing, but flag the data issue clearly.

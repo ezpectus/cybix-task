@@ -55,7 +55,10 @@ function aggregateSales(rows) {
     if (revenue === 0) current.zeroSalesDays += 1;
     grouped.set(groupKey, current);
   }
-  return [...grouped.values()];
+  return [...grouped.values()].map(row => ({
+    ...row,
+    missingSalesDays: Math.max(0, 7 - row.daysReported)
+  }));
 }
 
 function metricsFor(records) {
@@ -66,6 +69,7 @@ function metricsFor(records) {
   const revenue = (grossRevenue - serviceCharge) / (1 + VAT_RATE);
   const covers = num(records.sales?.covers);
   const zeroSalesDays = num(records.sales?.zeroSalesDays);
+  const missingSalesDays = num(records.sales?.missingSalesDays);
   const purchases = num(records.purchases?.purchases_gbp);
   const hours = num(records.rota?.staff_hours);
   const bookings = num(records.bookings?.bookings);
@@ -84,6 +88,8 @@ function metricsFor(records) {
     drinkRevenue,
     covers,
     zeroSalesDays,
+    missingSalesDays,
+    tillGapDays: zeroSalesDays + missingSalesDays,
     purchases,
     hours,
     hourlyStaffCost,
@@ -101,7 +107,7 @@ function metricsFor(records) {
 }
 
 function combineMetrics(siteMetrics) {
-  const sumFields = ['revenue', 'grossRevenue', 'serviceCharge', 'foodRevenue', 'drinkRevenue', 'covers', 'zeroSalesDays', 'purchases', 'hours', 'hourlyStaffCost', 'managerCost', 'staffCost', 'bookings', 'noShows', 'reviewCount'];
+  const sumFields = ['revenue', 'grossRevenue', 'serviceCharge', 'foodRevenue', 'drinkRevenue', 'covers', 'zeroSalesDays', 'missingSalesDays', 'tillGapDays', 'purchases', 'hours', 'hourlyStaffCost', 'managerCost', 'staffCost', 'bookings', 'noShows', 'reviewCount'];
   const totals = siteMetrics.reduce((acc, metrics) => {
     for (const field of sumFields) acc[field] += metrics[field];
     acc.reviewScoreTotal += metrics.reviewScore * metrics.reviewCount;
@@ -145,8 +151,12 @@ function buildWarnings(siteName, current, deltas) {
   } else if (current.staffCostPct >= 30) {
     add('medium', 'Staff cost', `Staff cost at ${oneDecimal(current.staffCostPct)}% of net sales, above the 30% target`, 'Watch this next week and compare the rota with expected covers.');
   }
-  if (current.zeroSalesDays > 0) {
-    add('high', 'Zero sales', `${current.zeroSalesDays} day${current.zeroSalesDays === 1 ? '' : 's'} with zero sales in the till export`, 'Check whether the restaurant was closed or whether the till export failed for that day.');
+  if (current.tillGapDays > 0) {
+    const dayWord = count => `${count} day${count === 1 ? '' : 's'}`;
+    const parts = [];
+    if (current.zeroSalesDays > 0) parts.push(`${dayWord(current.zeroSalesDays)} with zero sales`);
+    if (current.missingSalesDays > 0) parts.push(`${dayWord(current.missingSalesDays)} missing from the till export`);
+    add('high', 'Till data', parts.join(' and '), 'Check whether the restaurant was closed or whether the till export failed for that day.');
   }
   if (current.reviewScore < 4.3) {
     add('high', 'Reviews', `Review score ${oneDecimal(current.reviewScore)} is below the 4.3 alert line`, 'Read the newest reviews and separate service issues from food or wait-time issues.');
@@ -263,7 +273,7 @@ export function renderHtml(report) {
     <td>${money(site.current.revenue)}<small class="${deltaClass(site.deltas.revenuePct)}">${signedPct(site.deltas.revenuePct)}</small></td>
     <td>${oneDecimal(site.current.foodCostPct)}%<small class="${deltaClass(site.deltas.foodCostPp, true)}">${signedPp(site.deltas.foodCostPp)}</small></td>
     <td>${oneDecimal(site.current.staffCostPct)}%<small class="${deltaClass(site.deltas.staffCostPp, true)}">${signedPp(site.deltas.staffCostPp)}</small></td>
-    <td>${site.current.zeroSalesDays}<small class="${site.current.zeroSalesDays === 0 ? 'good' : 'bad'}">${site.current.zeroSalesDays === 0 ? 'none' : 'check'}</small></td>
+    <td>${site.current.tillGapDays}<small class="${site.current.tillGapDays === 0 ? 'good' : 'bad'}">${site.current.tillGapDays === 0 ? 'none' : 'check'}</small></td>
     <td>${oneDecimal(site.current.noShowPct)}%<small class="${deltaClass(site.deltas.noShowPp, true)}">${signedPp(site.deltas.noShowPp)}</small></td>
     <td>${site.current.reviewScore.toFixed(1)}<small class="${deltaClass(site.deltas.reviewScore)}">${site.deltas.reviewScore >= 0 ? '+' : ''}${site.deltas.reviewScore.toFixed(1)}</small></td>
     <td>${site.warnings.length ? `<span class="flag">${site.warnings.length} focus point${site.warnings.length === 1 ? '' : 's'}</span>` : '<span class="ok">On track</span>'}</td>
@@ -336,7 +346,7 @@ export function renderHtml(report) {
   <section>
     <h2>Site performance</h2>
     <table>
-      <thead><tr><th>Site</th><th>Net sales</th><th>Food cost</th><th>Staff cost</th><th>Zero-sales days</th><th>No-shows</th><th>Reviews</th><th>Status</th></tr></thead>
+      <thead><tr><th>Site</th><th>Net sales</th><th>Food cost</th><th>Staff cost</th><th>Till gaps</th><th>No-shows</th><th>Reviews</th><th>Status</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   </section>
@@ -345,7 +355,7 @@ export function renderHtml(report) {
 
   <section>
     <h2>Automation notes</h2>
-    <p class="note">This report is generated from daily till sales, rota hours, food purchases, bookings and review scores. A mapping table joins the different restaurant identifiers used by each system. Net sales are calculated from gross till sales by removing the service charge and then VAT at ${(report.vatRate * 100).toFixed(0)}%. Staff cost uses £${report.assumedHourlyCostGbp.toFixed(2)} per hour plus an assumed salaried-manager allocation of £${report.assumedManagerCostPerSiteWeekGbp.toLocaleString('en-GB')} per site per week. Food purchases are compared with net food sales because that is how the client measures food cost.</p>
+    <p class="note">This report is generated from daily till sales, rota hours, food purchases, bookings and review scores. A mapping table joins the different restaurant identifiers used by each system. Net sales are calculated from gross till sales by removing the service charge and then VAT at ${(report.vatRate * 100).toFixed(0)}%. Staff cost uses £${report.assumedHourlyCostGbp.toFixed(2)} per hour plus an assumed salaried-manager allocation of £${report.assumedManagerCostPerSiteWeekGbp.toLocaleString('en-GB')} per site per week. Food purchases are compared with net food sales because that is how the client measures food cost. Days with zero sales or days missing from the till export are flagged because they may indicate a closure or till fault.</p>
   </section>
 </main>
 </body>
