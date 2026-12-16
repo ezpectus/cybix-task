@@ -1,0 +1,7 @@
+site_id,site_name,city,till_id,rota_id,purchase_id,booking_id,review_id
+BRI-CLIF,Clifton,Bristol,101,RT-CLIF,FC-Clifton,RES-CLIFTON,ggl_clifton
+BRI-SVLE,Southville,Bristol,102,RT-SVLE,FC-Southville,RES-SOUTHVILLE,ggl_southville
+BRI-HBR,Harbourside,Bristol,103,RT-HBR,FC-Harbourside,RES-HARBOURSIDE,ggl_harbourside
+BAT-OLD,Old Town,Bath,104,RT-OLD,FC-OldTown,RES-OLDTOWN,ggl_oldtown
+BAT-WID,Widcombe,Bath,105,RT-WID,FC-Widcombe,RES-WIDCOMBE,ggl_widcombe
+BAT-LAR,Larkhall,Bath,106,RT-LAR,FC-Larkhall,RES-LARKHALL,ggl_larkhall

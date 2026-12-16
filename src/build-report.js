@@ -6,7 +6,7 @@ const root = process.cwd();
 const readCsv = name => parseCsv(fs.readFileSync(path.join(root, 'data', name), 'utf8'));
 
 const data = {
-  sites: readCsv('sites.csv'),
+  mapping: readCsv('site_mapping.csv'),
   sales: readCsv('till_sales.csv'),
   rota: readCsv('rota_hours.csv'),
   purchases: readCsv('food_purchases.csv'),

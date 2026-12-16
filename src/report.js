@@ -1,3 +1,5 @@
+const ASSUMED_HOURLY_COST_GBP = 14.5;
+
 const money = value => `£${Math.round(value).toLocaleString('en-GB')}`;
 const oneDecimal = value => value.toFixed(1);
 const signedPct = value => `${value >= 0 ? '+' : ''}${value.toFixed(1)}%`;
@@ -18,53 +20,90 @@ const indexRows = rows => new Map(rows.map(row => [key(row), row]));
 const num = value => Number(value ?? 0);
 const pctChange = (current, previous) => previous ? ((current - previous) / previous) * 100 : 0;
 
+function weekStart(dateString) {
+  const date = new Date(`${dateString}T00:00:00Z`);
+  const day = date.getUTCDay();
+  const diff = (day + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - diff);
+  return date.toISOString().slice(0, 10);
+}
+
+function aggregateSales(rows) {
+  const grouped = new Map();
+  for (const row of rows) {
+    const groupKey = key(row);
+    const current = grouped.get(groupKey) || {
+      site_id: row.site_id,
+      week_start: row.week_start,
+      revenue_gbp: 0,
+      covers: 0,
+      zeroSalesDays: 0,
+      daysReported: 0
+    };
+    const revenue = num(row.revenue_gbp);
+    current.revenue_gbp += revenue;
+    current.covers += num(row.covers);
+    current.daysReported += 1;
+    if (revenue === 0) current.zeroSalesDays += 1;
+    grouped.set(groupKey, current);
+  }
+  return [...grouped.values()];
+}
+
 function metricsFor(records) {
   const revenue = num(records.sales?.revenue_gbp);
   const covers = num(records.sales?.covers);
+  const zeroSalesDays = num(records.sales?.zeroSalesDays);
   const purchases = num(records.purchases?.purchases_gbp);
   const hours = num(records.rota?.staff_hours);
   const bookings = num(records.bookings?.bookings);
   const noShows = num(records.bookings?.no_shows);
   const reviewScore = num(records.reviews?.avg_score);
   const reviewCount = num(records.reviews?.reviews_count);
+  const staffCost = hours * ASSUMED_HOURLY_COST_GBP;
 
   return {
     revenue,
     covers,
+    zeroSalesDays,
     purchases,
     hours,
+    staffCost,
     bookings,
     noShows,
     reviewScore,
     reviewCount,
     avgSpend: covers ? revenue / covers : 0,
     foodCostPct: revenue ? (purchases / revenue) * 100 : 0,
-    hoursPerCover: covers ? hours / covers : 0,
+    staffCostPct: revenue ? (staffCost / revenue) * 100 : 0,
     noShowPct: bookings ? (noShows / bookings) * 100 : 0
   };
 }
 
 function combineMetrics(siteMetrics) {
   const totals = siteMetrics.reduce((acc, metrics) => {
-    for (const field of ['revenue', 'covers', 'purchases', 'hours', 'bookings', 'noShows', 'reviewCount']) {
+    for (const field of ['revenue', 'covers', 'zeroSalesDays', 'purchases', 'hours', 'bookings', 'noShows', 'reviewCount']) {
       acc[field] += metrics[field];
     }
     acc.reviewScoreTotal += metrics.reviewScore * metrics.reviewCount;
     return acc;
-  }, { revenue: 0, covers: 0, purchases: 0, hours: 0, bookings: 0, noShows: 0, reviewCount: 0, reviewScoreTotal: 0 });
+  }, { revenue: 0, covers: 0, zeroSalesDays: 0, purchases: 0, hours: 0, bookings: 0, noShows: 0, reviewCount: 0, reviewScoreTotal: 0 });
 
+  const staffCost = totals.hours * ASSUMED_HOURLY_COST_GBP;
   return {
     revenue: totals.revenue,
     covers: totals.covers,
+    zeroSalesDays: totals.zeroSalesDays,
     purchases: totals.purchases,
     hours: totals.hours,
+    staffCost,
     bookings: totals.bookings,
     noShows: totals.noShows,
     reviewCount: totals.reviewCount,
     reviewScore: totals.reviewCount ? totals.reviewScoreTotal / totals.reviewCount : 0,
     avgSpend: totals.covers ? totals.revenue / totals.covers : 0,
     foodCostPct: totals.revenue ? (totals.purchases / totals.revenue) * 100 : 0,
-    hoursPerCover: totals.covers ? totals.hours / totals.covers : 0,
+    staffCostPct: totals.revenue ? (staffCost / totals.revenue) * 100 : 0,
     noShowPct: totals.bookings ? (totals.noShows / totals.bookings) * 100 : 0
   };
 }
@@ -74,9 +113,10 @@ function deltasFor(current, previous) {
     revenuePct: pctChange(current.revenue, previous.revenue),
     coversPct: pctChange(current.covers, previous.covers),
     foodCostPp: current.foodCostPct - previous.foodCostPct,
-    hoursPerCoverPct: pctChange(current.hoursPerCover, previous.hoursPerCover),
+    staffCostPp: current.staffCostPct - previous.staffCostPct,
     noShowPp: current.noShowPct - previous.noShowPct,
-    reviewScore: current.reviewScore - previous.reviewScore
+    reviewScore: current.reviewScore - previous.reviewScore,
+    zeroSalesDays: current.zeroSalesDays - previous.zeroSalesDays
   };
 }
 
@@ -84,39 +124,73 @@ function buildWarnings(siteName, current, deltas) {
   const warnings = [];
   const add = (level, metric, message, action) => warnings.push({ level, metric, message, action });
 
-  if (deltas.revenuePct <= -5) {
+  if (deltas.revenuePct <= -8) {
     add('high', 'Sales', `Sales down ${Math.abs(deltas.revenuePct).toFixed(1)}% week on week`, 'Check local trading, weather impact and whether promotions or staffing affected conversion.');
   }
-  if (current.foodCostPct >= 33 || deltas.foodCostPp >= 1.5) {
-    add('high', 'Food cost', `Food purchases at ${oneDecimal(current.foodCostPct)}% of sales (${signedPp(deltas.foodCostPp)})`, 'Review supplier pricing, waste, portion control and any one-off stock build.');
+  if (current.foodCostPct > 28) {
+    add('high', 'Food cost', `Food purchases at ${oneDecimal(current.foodCostPct)}% of sales against a 28% target`, 'Review supplier pricing, waste, portion control and any one-off stock build.');
   }
-  if (deltas.hoursPerCoverPct >= 8) {
-    add('medium', 'Labour', `Labour hours per cover up ${oneDecimal(deltas.hoursPerCoverPct)}%`, 'Check rota efficiency against actual covers, especially quieter shifts.');
+  if (current.staffCostPct > 32) {
+    add('high', 'Staff cost', `Staff cost at ${oneDecimal(current.staffCostPct)}% of sales, above the 32% alert line`, 'Check rota coverage against actual sales and look for overstaffed shifts.');
+  } else if (current.staffCostPct >= 30) {
+    add('medium', 'Staff cost', `Staff cost at ${oneDecimal(current.staffCostPct)}% of sales, above the 30% target`, 'Watch this next week and compare the rota with expected covers.');
+  }
+  if (current.zeroSalesDays > 0) {
+    add('high', 'Zero sales', `${current.zeroSalesDays} day${current.zeroSalesDays === 1 ? '' : 's'} with zero sales in the till export`, 'Check whether the restaurant was closed or whether the till export failed for that day.');
+  }
+  if (current.reviewScore < 4.3) {
+    add('high', 'Reviews', `Review score ${oneDecimal(current.reviewScore)} is below the 4.3 alert line`, 'Read the newest reviews and separate service issues from food or wait-time issues.');
   }
   if (current.noShowPct >= 6 || deltas.noShowPp >= 2) {
     add('medium', 'Bookings', `No-show rate at ${oneDecimal(current.noShowPct)}% (${signedPp(deltas.noShowPp)})`, 'Review confirmation reminders and consider deposits for peak slots.');
-  }
-  if (current.reviewScore < 4.2 || deltas.reviewScore <= -0.2) {
-    add('high', 'Reviews', `Review score ${oneDecimal(current.reviewScore)} (${deltas.reviewScore >= 0 ? '+' : ''}${deltas.reviewScore.toFixed(1)})`, 'Read the newest reviews and separate service issues from food or wait-time issues.');
   }
 
   return warnings.map(warning => ({ ...warning, message: `${siteName}: ${warning.message}` }));
 }
 
+function normalizeRows(rows, sourceName, mapping, dataIssues) {
+  const aliasField = {
+    sales: 'till_id',
+    rota: 'rota_id',
+    purchases: 'purchase_id',
+    bookings: 'booking_id',
+    reviews: 'review_id'
+  }[sourceName];
+  const aliases = new Map(mapping.map(row => [row[aliasField], row.site_id]));
+
+  return rows.map(row => {
+    const alias = row[aliasField];
+    const siteId = aliases.get(alias);
+    if (!siteId) dataIssues.push(`Unmapped ${sourceName} identifier: ${alias}`);
+    return {
+      ...row,
+      site_id: siteId || `UNMAPPED-${alias}`,
+      week_start: row.week_start || weekStart(row.date)
+    };
+  });
+}
+
 export function calculateReport(data, generatedAt = new Date()) {
-  const weeks = [...new Set(data.sales.map(row => row.week_start))].sort();
+  const dataIssues = [];
+  const normalized = {
+    sales: aggregateSales(normalizeRows(data.sales, 'sales', data.mapping, dataIssues)),
+    rota: normalizeRows(data.rota, 'rota', data.mapping, dataIssues),
+    purchases: normalizeRows(data.purchases, 'purchases', data.mapping, dataIssues),
+    bookings: normalizeRows(data.bookings, 'bookings', data.mapping, dataIssues),
+    reviews: normalizeRows(data.reviews, 'reviews', data.mapping, dataIssues)
+  };
+  const weeks = [...new Set(normalized.sales.map(row => row.week_start))].sort();
   if (weeks.length < 2) throw new Error('At least two weeks of sales data are required');
 
   const previousWeek = weeks[weeks.length - 2];
   const currentWeek = weeks[weeks.length - 1];
   const indexes = {
-    sales: indexRows(data.sales),
-    rota: indexRows(data.rota),
-    purchases: indexRows(data.purchases),
-    bookings: indexRows(data.bookings),
-    reviews: indexRows(data.reviews)
+    sales: indexRows(normalized.sales),
+    rota: indexRows(normalized.rota),
+    purchases: indexRows(normalized.purchases),
+    bookings: indexRows(normalized.bookings),
+    reviews: indexRows(normalized.reviews)
   };
-  const dataIssues = [];
 
   const recordsFor = (siteId, week) => Object.fromEntries(Object.entries(indexes).map(([name, index]) => {
     const row = index.get(`${siteId}|${week}`);
@@ -124,7 +198,7 @@ export function calculateReport(data, generatedAt = new Date()) {
     return [name, row];
   }));
 
-  const sites = data.sites.map(site => {
+  const sites = data.mapping.map(site => {
     const currentRecords = recordsFor(site.site_id, currentWeek);
     const previousRecords = recordsFor(site.site_id, previousWeek);
     const current = metricsFor(currentRecords);
@@ -146,6 +220,7 @@ export function calculateReport(data, generatedAt = new Date()) {
     currentWeek,
     previousWeek,
     generatedAt: generatedAt.toISOString(),
+    assumedHourlyCostGbp: ASSUMED_HOURLY_COST_GBP,
     sites,
     totals,
     warnings,
@@ -175,7 +250,8 @@ export function renderHtml(report) {
     <td><strong>${escapeHtml(site.site_name)}</strong><span>${escapeHtml(site.city)}</span></td>
     <td>${money(site.current.revenue)}<small class="${deltaClass(site.deltas.revenuePct)}">${signedPct(site.deltas.revenuePct)}</small></td>
     <td>${oneDecimal(site.current.foodCostPct)}%<small class="${deltaClass(site.deltas.foodCostPp, true)}">${signedPp(site.deltas.foodCostPp)}</small></td>
-    <td>${site.current.hoursPerCover.toFixed(2)}<small class="${deltaClass(site.deltas.hoursPerCoverPct, true)}">${signedPct(site.deltas.hoursPerCoverPct)}</small></td>
+    <td>${oneDecimal(site.current.staffCostPct)}%<small class="${deltaClass(site.deltas.staffCostPp, true)}">${signedPp(site.deltas.staffCostPp)}</small></td>
+    <td>${site.current.zeroSalesDays}<small class="${site.current.zeroSalesDays === 0 ? 'good' : 'bad'}">${site.current.zeroSalesDays === 0 ? 'none' : 'check'}</small></td>
     <td>${oneDecimal(site.current.noShowPct)}%<small class="${deltaClass(site.deltas.noShowPp, true)}">${signedPp(site.deltas.noShowPp)}</small></td>
     <td>${site.current.reviewScore.toFixed(1)}<small class="${deltaClass(site.deltas.reviewScore)}">${site.deltas.reviewScore >= 0 ? '+' : ''}${site.deltas.reviewScore.toFixed(1)}</small></td>
     <td>${site.warnings.length ? `<span class="flag">${site.warnings.length} focus point${site.warnings.length === 1 ? '' : 's'}</span>` : '<span class="ok">On track</span>'}</td>
@@ -235,8 +311,8 @@ export function renderHtml(report) {
 
   <div class="grid">
     <div class="card"><span>Total sales</span><strong>${money(total.revenue)}</strong><small class="${deltaClass(deltas.revenuePct)}">${signedPct(deltas.revenuePct)} week on week</small></div>
-    <div class="card"><span>Covers</span><strong>${total.covers.toLocaleString('en-GB')}</strong><small class="${deltaClass(deltas.coversPct)}">${signedPct(deltas.coversPct)} week on week</small></div>
-    <div class="card"><span>Food purchases</span><strong>${oneDecimal(total.foodCostPct)}%</strong><small class="${deltaClass(deltas.foodCostPp, true)}">${signedPp(deltas.foodCostPp)} of sales</small></div>
+    <div class="card"><span>Staff cost</span><strong>${oneDecimal(total.staffCostPct)}%</strong><small class="${deltaClass(total.staffCostPct - 30, true)}">target under 30%</small></div>
+    <div class="card"><span>Food purchases</span><strong>${oneDecimal(total.foodCostPct)}%</strong><small class="${deltaClass(total.foodCostPct - 28, true)}">target under 28%</small></div>
     <div class="card"><span>Review score</span><strong>${total.reviewScore.toFixed(1)} / 5</strong><small class="${deltaClass(deltas.reviewScore)}">${deltas.reviewScore >= 0 ? '+' : ''}${deltas.reviewScore.toFixed(1)} week on week</small></div>
   </div>
 
@@ -248,7 +324,7 @@ export function renderHtml(report) {
   <section>
     <h2>Site performance</h2>
     <table>
-      <thead><tr><th>Site</th><th>Sales</th><th>Food cost</th><th>Hours / cover</th><th>No-shows</th><th>Reviews</th><th>Status</th></tr></thead>
+      <thead><tr><th>Site</th><th>Sales</th><th>Food cost</th><th>Staff cost</th><th>Zero-sales days</th><th>No-shows</th><th>Reviews</th><th>Status</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
   </section>
@@ -257,7 +333,7 @@ export function renderHtml(report) {
 
   <section>
     <h2>Automation notes</h2>
-    <p class="note">This report is generated from weekly exports for sales, rota hours, food purchases, bookings and review scores. In production the same automation would pull those exports directly from the till, rota, purchasing, reservation and review systems. Food purchases are used as a proxy for food cost because stock-count data is not available in the brief.</p>
+    <p class="note">This report is generated from daily till sales, rota hours, food purchases, bookings and review scores. A mapping table joins the different restaurant identifiers used by each system. Because the brief only mentions staff hours, staff cost is calculated with a clearly stated assumption of £${report.assumedHourlyCostGbp.toFixed(2)} per hour. Food purchases are used as a proxy for food cost because stock-count data is not available.</p>
   </section>
 </main>
 </body>

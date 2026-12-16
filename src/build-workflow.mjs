@@ -5,7 +5,7 @@ const root = process.cwd();
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 const csvs = {
-  sites: read('data/sites.csv'),
+  mapping: read('data/site_mapping.csv'),
   sales: read('data/till_sales.csv'),
   rota: read('data/rota_hours.csv'),
   purchases: read('data/food_purchases.csv'),
@@ -35,7 +35,7 @@ function parseCsv(text) {
   });
 }
 
-const required = ['sites', 'sales', 'rota', 'purchases', 'bookings', 'reviews'];
+const required = ['mapping', 'sales', 'rota', 'purchases', 'bookings', 'reviews'];
 const data = {};
 const dataIssues = [];
 const sourceRowCounts = {};
