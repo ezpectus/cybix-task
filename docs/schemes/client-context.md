@@ -1,6 +1,6 @@
 # Client context behind the automation scheme
 
-This note explains the detailed automation diagram in plain English. It is the bridge between the client conversation and the technical workflow.
+This note explains the automation diagrams in plain English. It is the bridge between the client conversation and the technical workflow. Read it together with the overview first; use the detailed appendix only when checking specifics.
 
 ## What the client actually wants
 

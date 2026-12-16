@@ -2,31 +2,46 @@
 
 This folder contains the visual explanation of the Saltmarrow Kitchens automation.
 
-The main artefact is `saltmarrow-automation-detailed.png`. It is meant for reviewers and client stakeholders who want the whole idea in one picture before reading the code. The editable Mermaid source is kept beside it as `saltmarrow-automation-detailed.mmd`.
+There are two diagrams on purpose. The overview is the one to read first: it gives the shape of the automation in under a minute. The detailed scheme is an appendix for checking exact inputs, rules and production consequences. One picture cannot be both complete and easy to read, so the two jobs are split.
 
-![Detailed Saltmarrow automation scheme](saltmarrow-automation-detailed.png)
+## Start here — overview
+
+![Saltmarrow automation overview](saltmarrow-automation-overview.png)
+
+## Reading order
+
+1. Look at the overview PNG.
+2. Read [client-context.md](client-context.md) for the client wishes, confirmed inputs, assumptions and production gaps.
+3. Open the detailed scheme below only if you want the full end-to-end version.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `saltmarrow-automation-detailed.png` | Rendered diagram for reading or sharing. |
-| `saltmarrow-automation-detailed.mmd` | Editable Mermaid source for the same diagram. |
-| `client-context.md` | Plain-English explanation of the client wishes, confirmed inputs, assumptions and production gaps behind the diagram. |
+| `saltmarrow-automation-overview.png` | Main readable scheme for reviewers and stakeholders. |
+| `saltmarrow-automation-overview.mmd` | Editable Mermaid source for the overview. |
+| `saltmarrow-automation-detailed.png` | Full detailed appendix. |
+| `saltmarrow-automation-detailed.mmd` | Editable Mermaid source for the detailed appendix. |
+| `client-context.md` | Plain-English explanation behind the scheme. |
 
-## How to read the diagram
+## Detailed end-to-end scheme
 
-The colours are deliberate:
+<details>
+<summary>Open the detailed appendix</summary>
 
-- yellow — the client problem and desired outcome;
-- blue — source data confirmed during scoping;
-- purple — the current n8n prototype flow;
-- green — calculation and validation rules;
-- red — the manager-facing output;
-- grey — the production rollout shape.
+![Detailed Saltmarrow automation scheme](saltmarrow-automation-detailed.png)
 
-The diagram is intentionally detailed. It shows not only the n8n nodes, but also why the automation exists, what data is really available, which client rules are implemented and what has to change before production.
+</details>
 
-## Editing the scheme
+## Colour key
 
-Edit the `.mmd` file, not the PNG. The PNG is only an export. After editing, render it again with Mermaid CLI or export it from a Mermaid-compatible editor, then commit both files together so the picture and source never drift apart.
+- blue — source data;
+- purple — n8n workflow and normalization;
+- green — calculations and client rules;
+- red — manager-facing report output;
+- grey — production delivery;
+- yellow — client outcome or client context.
+
+## Editing the schemes
+
+Edit the `.mmd` files, not the PNGs. The PNGs are exports. After editing, render the changed diagram again and commit the `.mmd` source together with the PNG so they do not drift apart.

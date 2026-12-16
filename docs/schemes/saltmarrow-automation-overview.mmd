@@ -1,0 +1,26 @@
+%%{init: {"theme": "neutral", "flowchart": {"htmlLabels": true, "curve": "linear"}, "themeVariables": {"fontSize": "17px"}}}%%
+flowchart TB
+    INPUTS["Weekly inputs<br/>till sales and rota hours<br/>purchases and bookings<br/>review scores"]
+    VALIDATE["Validate inputs<br/>missing files or days<br/>zero-sales problems"]
+    NORMALISE["Normalize data<br/>join site identifiers<br/>via mapping table"]
+    CALCULATE["Calculate trading week<br/>build Mon-Sun week<br/>net sales, food cost<br/>and staff cost"]
+    RULES["Apply client rules<br/>sales drop over 8%<br/>staff cost over 32%<br/>reviews below 4.3"]
+    REPORT["Render report<br/>group summary<br/>six site summary pages<br/>WhatsApp preview"]
+    DELIVERY["Production delivery<br/>Monday schedule<br/>email before 8am<br/>WhatsApp for Marta"]
+    OUTCOME["Monday outcome<br/>report before 8am<br/>Dev checks in 30 min"]
+
+    INPUTS --> VALIDATE --> NORMALISE --> CALCULATE --> RULES --> REPORT --> DELIVERY --> OUTCOME
+
+    classDef input fill:#e0f2fe,stroke:#0369a1,color:#1f2937;
+    classDef workflow fill:#ede9fe,stroke:#6d28d9,color:#1f2937;
+    classDef calc fill:#dcfce7,stroke:#15803d,color:#1f2937;
+    classDef output fill:#fee2e2,stroke:#b91c1c,color:#1f2937;
+    classDef prod fill:#f3f4f6,stroke:#4b5563,color:#1f2937;
+    classDef goal fill:#fff3cd,stroke:#b58900,color:#1f2937;
+
+    class INPUTS input;
+    class VALIDATE,NORMALISE workflow;
+    class CALCULATE,RULES calc;
+    class REPORT output;
+    class DELIVERY prod;
+    class OUTCOME goal;
