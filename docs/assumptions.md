@@ -10,15 +10,15 @@ What the client confirmed through the portal assistant:
 - Marta wants alerts when sales fall more than 8% week on week, staff cost is above 32%, review rating is below 4.3, or any day has zero sales;
 - staff cost target is under 30% and food cost target is under 28%;
 - the trading week runs Monday to Sunday;
-- the till system emails a daily sales CSV at 4am and those figures are gross;
+- the till system is cloud based, can be connected to directly, and also emails a daily sales CSV at 4am; those figures are gross;
 - targets are measured against net sales after removing VAT and the optional 10% service charge;
 - the till can split food and drink sales, and food cost is measured against food sales;
 - an absent day in the till export usually means a closure or a till fault, and Marta wants that flagged;
-- the rota export uses scheduled hours, and its cost figure includes gross pay plus employer NI and pension;
+- the rota software can be connected to directly; its export uses scheduled hours, and its cost figure includes gross pay plus employer NI and pension;
 - the rota software cost figure leaves out salaried managers, and Dev currently splits that cost evenly across the six sites by hand;
-- the finance lead updates the food purchase spreadsheet on Thursdays;
+- the finance lead updates the food purchase spreadsheet on Thursdays, so the latest week is incomplete on Monday;
 - the reservations system offers a manual CSV download;
-- review scores come from each site's Google profile, with no export or summary email;
+- review scores come from each site's Google profile, with no export or summary email, and roughly 15 new reviews arrive per site each week;
 - none of the exports include previous-week figures, so a production version needs to store past results;
 - the budget is already held in a Google Sheet by the finance lead;
 - the report should go to the managers and Marta by 8am UK local time on Monday, with a short WhatsApp summary for Marta;
@@ -36,7 +36,7 @@ Working assumptions in this prototype:
 - Net sales are calculated as gross sales minus service charge, then VAT removed. Food cost is compared with net food sales only.
 - The rota export contains scheduled hourly staff hours, not a separate cost extract. Hourly staff cost is calculated at an assumed fully loaded £14.50 per hour, representing gross pay plus employer NI and pension.
 - Salaried manager cost is split evenly across sites, as the client described. Because no amount was given, the prototype assumes £750 per site per week and states it openly in the report.
-- Food purchases are used as a proxy for food cost because stock-count data is not available in the brief. The client did not say whether those amounts are net or gross of VAT, so the prototype treats them as like-for-like purchase cost inputs.
+- Food purchases are used as a proxy for food cost because stock-count data is not available in the brief. In production the food-cost line should be labelled as a week-in-arrears figure or an estimate because the purchase sheet is incomplete on Monday. This prototype uses complete sample purchase rows so the calculation can be demonstrated end to end.
 - Review screenshots are represented as a weekly average score and review count.
 - Bookings are used only as an operational signal through the no-show rate, because the client did not define whether a booking means a table, a cover or a reservation record.
 - The sample data contains two weeks so week-on-week movement can be demonstrated. In production, the workflow would store each week's result and use that stored history instead.
