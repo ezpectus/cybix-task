@@ -2,7 +2,7 @@
 
 This is a working prototype for the Cybix automation assessment.
 
-The client problem: six restaurants send their weekly numbers through different systems, and the Operations Director manually turns them into a Monday trading report. This prototype turns the weekly exports into a report that shows what changed and where managers should look first.
+The client problem: six restaurants send their weekly numbers through different systems, and Dev spends about six hours every Monday turning them into a trading report. Managers receive a nine-tab spreadsheet that most of them do not open, so problems are spotted late. This prototype turns the weekly exports into a concise mobile-friendly report that shows what changed and where managers should look first.
 
 ## What the automation does
 

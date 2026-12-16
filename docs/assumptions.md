@@ -21,7 +21,11 @@ What the client confirmed through the portal assistant:
 - review scores come from each site's Google profile, with no export or summary email;
 - none of the exports include previous-week figures, so a production version needs to store past results;
 - the budget is already held in a Google Sheet by the finance lead;
-- the report should go to the managers and Marta by 8am on Monday, with a short WhatsApp summary for Marta;
+- the report should go to the managers and Marta by 8am UK local time on Monday, with a short WhatsApp summary for Marta;
+- Dev currently spends about six hours building the report, and the desired end state is closer to 30 minutes of checking;
+- managers currently receive a nine-tab spreadsheet that most of them do not open;
+- managers read almost everything on their phones, so the report should be concise and mobile friendly;
+- individual pay must not be visible to site managers, so only site totals should be shown;
 - the client eventually wants comparisons against last week, the same week last year, and budget.
 
 Working assumptions in this prototype:
