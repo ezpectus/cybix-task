@@ -5,6 +5,6 @@
   "type": "module",
   "scripts": {
     "build": "node src/build-report.js && node src/build-workflow.mjs",
-    "test": "npm run build && node src/test-workflow.mjs"
+    "test": "npm run build && node src/test-workflow.mjs && node src/validate-client-rules.mjs"
   }
 }

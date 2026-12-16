@@ -54,7 +54,7 @@ dist/saltmarrow-report-data.json
 workflow/saltmarrow-weekly-report.json
 ```
 
-`npm test` simulates the n8n Code nodes in order and checks that the workflow produces the report.
+`npm test` simulates the n8n Code nodes in order, checks that the workflow produces the report, and validates the calculation against the client rules gathered during scoping.
 
 ## Live demo
 
