@@ -167,6 +167,10 @@ export function renderHtml(report) {
   const total = report.totals.current;
   const deltas = report.totals.deltas;
   const priorityWarnings = report.warnings.slice(0, 8);
+  const dataIssuesHtml = report.dataIssues.length ? `<section>
+    <h2>Data issues</h2>
+    <ul class="warnings">${report.dataIssues.map(issue => `<li class="warning"><strong>Input</strong><span>${escapeHtml(issue)}</span><em>The report is still generated, but this source needs checking before managers rely on it.</em></li>`).join('')}</ul>
+  </section>` : '';
   const rows = report.sites.map(site => `<tr>
     <td><strong>${escapeHtml(site.site_name)}</strong><span>${escapeHtml(site.city)}</span></td>
     <td>${money(site.current.revenue)}<small class="${deltaClass(site.deltas.revenuePct)}">${signedPct(site.deltas.revenuePct)}</small></td>
@@ -248,6 +252,8 @@ export function renderHtml(report) {
       <tbody>${rows}</tbody>
     </table>
   </section>
+
+  ${dataIssuesHtml}
 
   <section>
     <h2>Automation notes</h2>

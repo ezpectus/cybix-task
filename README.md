@@ -52,6 +52,16 @@ workflow/saltmarrow-weekly-report.json
 
 `npm test` simulates the n8n Code nodes in order and checks that the workflow produces the report.
 
+## Live demo
+
+The workflow is published in n8n Cloud during the assessment:
+
+```text
+https://ezpectus-cybix.app.n8n.cloud/webhook/saltmarrow-weekly-report
+```
+
+Opening that URL runs the workflow and returns the HTML report in the browser.
+
 ## Use in n8n Cloud
 
 1. Open the n8n instance.
